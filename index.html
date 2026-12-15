@@ -155,8 +155,16 @@ const PRODUCTS = [
 // ==========================================
 // LOGIKA APLIKASI (TIDAK PERLU DIUBAH)
 // ==========================================
-let cart = {};
+// ==========================================
+// LOGIKA APLIKASI + AUTO SAVE (LOCALSTORAGE)
+// ==========================================
+const STORAGE_KEY = "katalog_cart_" + SHOP_CONFIG.name.replace(/\s+/g, "_").toLowerCase();
+let cart = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
 let activeCategory = "Semua";
+
+function saveCart() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+}
 
 function formatRp(num) {
   return "Rp " + num.toLocaleString("id-ID");
@@ -175,7 +183,12 @@ function initShop() {
     `<button class="cat-btn ${c === activeCategory ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
   ).join("");
 
+  // Pulihkan data nama & catatan pemesan jika pernah diisi
+  document.getElementById("custName").value = localStorage.getItem("katalog_cust_name") || "";
+  document.getElementById("custNote").value = localStorage.getItem("katalog_cust_note") || "";
+
   renderProducts();
+  updateCartBar();
 }
 
 function setCat(cat) {
@@ -186,8 +199,17 @@ function setCat(cat) {
 function updateQty(id, delta) {
   cart[id] = (cart[id] || 0) + delta;
   if (cart[id] <= 0) delete cart[id];
+  saveCart();
   renderProducts();
   updateCartBar();
+}
+
+function clearCart() {
+  cart = {};
+  saveCart();
+  renderProducts();
+  updateCartBar();
+  closeCheckout();
 }
 
 function renderProducts() {
@@ -231,6 +253,9 @@ function updateCartBar() {
     if (prod) {
       count += cart[id];
       total += prod.price * cart[id];
+    } else {
+      delete cart[id]; // Hapus item jika ID produk sudah dihapus pemilik toko
+      saveCart();
     }
   });
   const bar = document.getElementById("cartBar");
@@ -251,7 +276,8 @@ function openCheckout() {
     total += sub;
     return `<div class="order-row"><span>${prod.name} x${cart[id]}</span><strong>${formatRp(sub)}</strong></div>`;
   }).join("");
-  document.getElementById("orderSummaryList").innerHTML = rows;
+  document.getElementById("orderSummaryList").innerHTML = rows +
+    `<div style="text-align:right;margin-top:6px;"><button onclick="clearCart()" style="background:none;border:none;color:#ef4444;font-size:11px;font-weight:700;cursor:pointer;">🗑️ Kosongkan Keranjang</button></div>`;
   document.getElementById("modalTotal").textContent = formatRp(total);
   document.getElementById("checkoutModal").classList.add("open");
 }
@@ -264,6 +290,14 @@ function sendToWhatsApp() {
   const name = document.getElementById("custName").value.trim() || "Pelanggan";
   const method = document.getElementById("deliveryMethod").value;
   const note = document.getElementById("custNote").value.trim() || "-";
+
+  // Simpan nama & alamat agar pesanan berikutnya tidak perlu ketik ulang
+  if (document.getElementById("custName").value.trim()) {
+    localStorage.setItem("katalog_cust_name", document.getElementById("custName").value.trim());
+  }
+  if (document.getElementById("custNote").value.trim()) {
+    localStorage.setItem("katalog_cust_note", document.getElementById("custNote").value.trim());
+  }
 
   let total = 0;
   let itemsText = "";
