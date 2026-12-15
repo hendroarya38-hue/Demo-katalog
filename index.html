@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Katalog & Order Online</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #16a34a;
+    --primary-dark: #15803d;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+
+  /* Header Toko */
+  .shop-header { background: linear-gradient(135deg, #16a34a, #0d9488); color: #fff; padding: 20px 16px; border-radius: 0 0 20px 20px; }
+  .shop-badge { display: inline-block; background: rgba(255,255,255,0.2); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-bottom: 6px; }
+  .shop-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .shop-sub { font-size: 12px; opacity: 0.9; line-height: 1.4; }
+  .shop-links { display: flex; gap: 8px; margin-top: 12px; }
+  .link-pill { background: #fff; color: var(--text); text-decoration: none; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 8px; }
+
+  /* Search & Filter */
+  .controls { padding: 14px 16px 6px; position: sticky; top: 0; background: var(--bg); z-index: 10; }
+  .search-input { width: 100%; background: var(--card); border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px; font-size: 13px; outline: none; margin-bottom: 10px; }
+  .cat-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+  .cat-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .cat-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+  /* Daftar Produk */
+  .product-grid { padding: 8px 16px; display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .product-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 12px; }
+  .prod-emoji { width: 56px; height: 56px; border-radius: 12px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+  .prod-info { flex: 1; min-width: 0; }
+  .prod-cat { font-size: 10px; font-weight: 700; color: var(--primary); text-transform: uppercase; }
+  .prod-name { font-size: 14px; font-weight: 700; margin: 2px 0; }
+  .prod-desc { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .prod-price { font-size: 14px; font-weight: 800; color: var(--text); }
+
+  /* Tombol Tambah/Kurang */
+  .qty-box { display: flex; align-items: center; gap: 8px; }
+  .btn-qty { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font-weight: 800; font-size: 16px; cursor: pointer; color: var(--text); }
+  .btn-add { background: var(--primary); color: #fff; border: none; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .qty-num { font-size: 13px; font-weight: 700; min-width: 16px; text-align: center; }
+
+  /* Floating Cart Bar */
+  .cart-bar { position: fixed; bottom: 14px; left: 16px; right: 16px; background: var(--text); color: #fff; padding: 12px 16px; border-radius: 14px; display: none; justify-content: space-between; align-items: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 20; cursor: pointer; }
+  .cart-bar.show { display: flex; }
+  .cart-total { font-size: 15px; font-weight: 800; }
+  .cart-cta { background: var(--primary); padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+
+  /* Modal Checkout */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; align-items: flex-end; }
+  .modal.open { display: flex; }
+  .modal-sheet { background: var(--card); width: 100%; border-radius: 20px 20px 0 0; padding: 18px; max-height: 88vh; overflow-y: auto; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .close-btn { background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: 700; cursor: pointer; }
+  .order-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .form-group { margin-top: 10px; }
+  .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .form-group input, .form-group select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
+  .btn-wa { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; margin-top: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="shop-header">
+  <span class="shop-badge" id="shopStatus">● Buka Hari Ini</span>
+  <h1 class="shop-title" id="shopName">Nama Toko UMKM</h1>
+  <p class="shop-sub" id="shopAddress">Alamat toko & jam operasional</p>
+  <div class="shop-links">
+    <a id="mapsLink" href="#" target="_blank" class="link-pill">📍 Lokasi Maps</a>
+    <a id="directWaLink" href="#" target="_blank" class="link-pill">💬 Chat Admin</a>
+  </div>
+</div>
+
+<div class="controls">
+  <input type="text" class="search-input" id="searchBox" placeholder="Cari menu atau produk..." oninput="renderProducts()">
+  <div class="cat-row" id="categoryRow"></div>
+</div>
+
+<div class="product-grid" id="productGrid"></div>
+
+<!-- Bar Keranjang Bawah -->
+<div class="cart-bar" id="cartBar" onclick="openCheckout()">
+  <div>
+    <div style="font-size:11px; opacity:0.8;" id="cartCount">0 Item dipilih</div>
+    <div class="cart-total" id="cartTotal">Rp 0</div>
+  </div>
+  <div class="cart-cta">Lanjut Pesan WA ➔</div>
+</div>
+
+<!-- Modal Checkout WhatsApp -->
+<div class="modal" id="checkoutModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>Rincian Pesanan</h3>
+      <button class="close-btn" onclick="closeCheckout()">✕</button>
+    </div>
+    <div id="orderSummaryList"></div>
+    <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin-top:10px;">
+      <span>Total Bayar</span>
+      <span id="modalTotal">Rp 0</span>
+    </div>
+
+    <div class="form-group">
+      <label>Nama Pemesan</label>
+      <input type="text" id="custName" placeholder="Contoh: Budi">
+    </div>
+    <div class="form-group">
+      <label>Metode Pengambilan</label>
+      <select id="deliveryMethod">
+        <option value="Ambil di Toko">Ambil Sendiri di Toko</option>
+        <option value="Kirim Kurir / Ojek">Kirim ke Alamat (Kurir / Ojek)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Alamat / Catatan Tambahan</label>
+      <input type="text" id="custNote" placeholder="Contoh: Jl. Merdeka No. 10 / Pedas sedang">
+    </div>
+
+    <button class="btn-wa" onclick="sendToWhatsApp()">Kirim Pesanan ke WhatsApp ↗</button>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 1. PENGATURAN TOKO (UBAH BAGIAN INI SAJA)
+// ==========================================
+const SHOP_CONFIG = {
+  name: "Kedai Kopi & Camilan Nusantara",
+  status: "● Buka • 08.00 - 22.00 WIB",
+  address: "Jl. Raya Gresik - Surabaya No. 45 • Siap Antar",
+  whatsapp: "6281234567890", // Gunakan awalan 62 (tanpa tanda + atau 0)
+  mapsUrl: "https://maps.google.com"
+};
+
+// ==========================================
+// 2. DAFTAR PRODUK / MENU
+// ==========================================
+const PRODUCTS = [
+  { id: 1, cat: "Kopi", name: "Es Kopi Susu Gula Aren", desc: "Espresso robusta, susu segar & aren asli", price: 15000, icon: "🧋" },
+  { id: 2, cat: "Kopi", name: "Americano Dingin", desc: "Kopi hitam segar tanpa gula", price: 12000, icon: "☕" },
+  { id: 3, cat: "Non-Kopi", name: "Es Cokelat Klasik", desc: "Cokelat pekat creamy dingin", price: 14000, icon: "🍫" },
+  { id: 4, cat: "Non-Kopi", name: "Matcha Latte", desc: "Teh hijau Jepang dengan susu", price: 16000, icon: "🍵" },
+  { id: 5, cat: "Camilan", name: "Pisang Goreng Crispy", desc: "Isi 5 pcs dengan topping keju/cokelat", price: 13000, icon: "🍌" },
+  { id: 6, cat: "Camilan", name: "Kentang Goreng Saus", desc: "Porsi pas untuk teman ngopi", price: 12000, icon: "🍟" }
+];
+
+// ==========================================
+// LOGIKA APLIKASI (TIDAK PERLU DIUBAH)
+// ==========================================
+let cart = {};
+let activeCategory = "Semua";
+
+function formatRp(num) {
+  return "Rp " + num.toLocaleString("id-ID");
+}
+
+function initShop() {
+  document.title = SHOP_CONFIG.name + " - Katalog Online";
+  document.getElementById("shopName").textContent = SHOP_CONFIG.name;
+  document.getElementById("shopStatus").textContent = SHOP_CONFIG.status;
+  document.getElementById("shopAddress").textContent = SHOP_CONFIG.address;
+  document.getElementById("mapsLink").href = SHOP_CONFIG.mapsUrl;
+  document.getElementById("directWaLink").href = `https://wa.me/${SHOP_CONFIG.whatsapp}?text=Halo%20${encodeURIComponent(SHOP_CONFIG.name)},%20saya%20mau%20tanya%20menu`;
+
+  const cats = ["Semua", ...new Set(PRODUCTS.map(p => p.cat))];
+  document.getElementById("categoryRow").innerHTML = cats.map(c =>
+    `<button class="cat-btn ${c === activeCategory ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
+  ).join("");
+
+  renderProducts();
+}
+
+function setCat(cat) {
+  activeCategory = cat;
+  initShop();
+}
+
+function updateQty(id, delta) {
+  cart[id] = (cart[id] || 0) + delta;
+  if (cart[id] <= 0) delete cart[id];
+  renderProducts();
+  updateCartBar();
+}
+
+function renderProducts() {
+  const q = document.getElementById("searchBox").value.toLowerCase();
+  const filtered = PRODUCTS.filter(p => {
+    const matchCat = activeCategory === "Semua" || p.cat === activeCategory;
+    const matchQ = p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  document.getElementById("productGrid").innerHTML = filtered.map(p => {
+    const qty = cart[p.id] || 0;
+    return `
+      <div class="product-card">
+        <div class="prod-emoji">${p.icon}</div>
+        <div class="prod-info">
+          <div class="prod-cat">${p.cat}</div>
+          <div class="prod-name">${p.name}</div>
+          <div class="prod-desc">${p.desc}</div>
+          <div class="prod-price">${formatRp(p.price)}</div>
+        </div>
+        <div>
+          ${qty === 0
+            ? `<button class="btn-add" onclick="updateQty(${p.id}, 1)">+ Tambah</button>`
+            : `<div class="qty-box">
+                <button class="btn-qty" onclick="updateQty(${p.id}, -1)">-</button>
+                <span class="qty-num">${qty}</span>
+                <button class="btn-qty" onclick="updateQty(${p.id}, 1)">+</button>
+              </div>`
+          }
+        </div>
+      </div>
+    `;
+  }).join("") || `<div style="text-align:center;color:var(--muted);padding:24px;">Produk tidak ditemukan.</div>`;
+}
+
+function updateCartBar() {
+  let count = 0, total = 0;
+  Object.keys(cart).forEach(id => {
+    const prod = PRODUCTS.find(p => p.id == id);
+    if (prod) {
+      count += cart[id];
+      total += prod.price * cart[id];
+    }
+  });
+  const bar = document.getElementById("cartBar");
+  if (count > 0) {
+    bar.classList.add("show");
+    document.getElementById("cartCount").textContent = `${count} Item di keranjang`;
+    document.getElementById("cartTotal").textContent = formatRp(total);
+  } else {
+    bar.classList.remove("show");
+  }
+}
+
+function openCheckout() {
+  let total = 0;
+  const rows = Object.keys(cart).map(id => {
+    const prod = PRODUCTS.find(p => p.id == id);
+    const sub = prod.price * cart[id];
+    total += sub;
+    return `<div class="order-row"><span>${prod.name} x${cart[id]}</span><strong>${formatRp(sub)}</strong></div>`;
+  }).join("");
+  document.getElementById("orderSummaryList").innerHTML = rows;
+  document.getElementById("modalTotal").textContent = formatRp(total);
+  document.getElementById("checkoutModal").classList.add("open");
+}
+
+function closeCheckout() {
+  document.getElementById("checkoutModal").classList.remove("open");
+}
+
+function sendToWhatsApp() {
+  const name = document.getElementById("custName").value.trim() || "Pelanggan";
+  const method = document.getElementById("deliveryMethod").value;
+  const note = document.getElementById("custNote").value.trim() || "-";
+
+  let total = 0;
+  let itemsText = "";
+  Object.keys(cart).forEach((id, i) => {
+    const prod = PRODUCTS.find(p => p.id == id);
+    const sub = prod.price * cart[id];
+    total += sub;
+    itemsText += `${i + 1}. ${prod.name} (${cart[id]}x) = ${formatRp(sub)}\n`;
+  });
+
+  const message = `Halo *${SHOP_CONFIG.name}*, saya mau pesan:\n\n` +
+    `*Daftar Pesanan:*\n${itemsText}\n` +
+    `*Total:* ${formatRp(total)}\n` +
+    `*Nama:* ${name}\n` +
+    `*Metode:* ${method}\n` +
+    `*Alamat/Catatan:* ${note}`;
+
+  const waUrl = `https://wa.me/${SHOP_CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
+  window.open(waUrl, "_blank");
+}
+
+initShop();
+</script>
+</body>
+</html>
