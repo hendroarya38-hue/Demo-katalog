@@ -60,7 +60,7 @@
   /* Modal Checkout */
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; align-items: flex-end; }
   .modal.open { display: flex; }
-  .modal-sheet { background: var(--card); width: 100%; border-radius: 20px 20px 0 0; padding: 18px; max-height: 88vh; overflow-y: auto; }
+  .modal-sheet { background: var(--card); width: 100%; border-radius: 20px 20px 0 0; padding: 18px; max-height: 90vh; overflow-y: auto; }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .modal-actions { display: flex; gap: 8px; align-items: center; }
   .clear-btn { background: #fee2e2; color: #dc2626; border: none; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
@@ -68,7 +68,18 @@
   .order-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
   .form-group { margin-top: 10px; }
   .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-  .form-group input, .form-group select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
+  .form-group input, .form-group select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; background: #fff; }
+
+  /* Kotak Info QRIS */
+  .qris-box { display: none; margin-top: 10px; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 12px; padding: 12px; text-align: center; }
+  .qris-box.show { display: block; }
+  .qris-tag { display: inline-block; background: #0f172a; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 6px; margin-bottom: 6px; }
+  .qris-merchant { font-size: 13px; font-weight: 800; color: var(--text); }
+  .qris-nmid { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .qris-img-wrap { background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--border); display: inline-block; margin: 4px auto; }
+  .qris-img-wrap img { width: 170px; height: 170px; object-fit: contain; display: block; }
+  .qris-note { font-size: 11px; color: #475569; margin-top: 6px; line-height: 1.4; }
+
   .btn-wa { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; margin-top: 14px; cursor: pointer; }
 
   /* Toast Notifikasi Copy Link */
@@ -135,6 +146,25 @@
       </select>
     </div>
     <div class="form-group">
+      <label>Metode Pembayaran</label>
+      <select id="paymentMethod" onchange="handlePaymentChange()">
+        <option value="Tunai / COD">Tunai / Bayar di Tempat (COD)</option>
+        <option value="QRIS">QRIS (Scan Semua E-Wallet / M-Banking)</option>
+      </select>
+    </div>
+
+    <!-- Kotak Info QRIS (Muncul otomatis jika memilih QRIS) -->
+    <div class="qris-box" id="qrisBox">
+      <span class="qris-tag">QRIS NATIONAL STANDARD</span>
+      <div class="qris-merchant" id="qrisMerchantName">Nama Merchant QRIS</div>
+      <div class="qris-nmid" id="qrisNmidText">NMID: -</div>
+      <div class="qris-img-wrap" id="qrisImgContainer"></div>
+      <div class="qris-note">
+        Screenshot / scan kode QRIS di atas sesuai <strong>Total Bayar</strong>, lalu kirim bukti transfer setelah diarahkan ke WhatsApp.
+      </div>
+    </div>
+
+    <div class="form-group">
       <label>Alamat / Catatan Tambahan</label>
       <input type="text" id="custNote" placeholder="Contoh: Jl. Merdeka No. 10 / Pedas sedang" oninput="saveCustomerData()">
     </div>
@@ -152,8 +182,15 @@ const SHOP_CONFIG = {
   openHour: 8,   // Jam buka (format 24 jam, contoh: 8 = 08.00)
   closeHour: 22, // Jam tutup (format 24 jam, contoh: 22 = 22.00)
   address: "Jl. Raya Gresik - Surabaya No. 45 • Siap Antar",
-  whatsapp: "6281234567890", // Gunakan awalan 62 (tanpa tanda + atau 0)
-  mapsUrl: "https://maps.google.com"
+  whatsapp: "6287869691586", // Gunakan awalan 62 (tanpa tanda + atau 0)
+  mapsUrl: "https://maps.google.com",
+
+  // Pengaturan Pembayaran QRIS
+  qrisMerchant: "KEDAI KOPI NUSANTARA",
+  qrisNmid: "ID1020304050607",
+  // Isi link gambar QRIS klien (contoh: "qris.jpg" jika diupload ke GitHub yang sama, atau link URL gambar).
+  // Jika dikosongkan (""), otomatis menampilkan QR demo dari teks merchant.
+  qrisImageUrl: ""
 };
 
 // ==========================================
@@ -187,9 +224,11 @@ function loadSavedState() {
       const data = JSON.parse(savedCust);
       if (data.name) document.getElementById("custName").value = data.name;
       if (data.method) document.getElementById("deliveryMethod").value = data.method;
+      if (data.payment) document.getElementById("paymentMethod").value = data.payment;
       if (data.note) document.getElementById("custNote").value = data.note;
     }
   } catch (e) {}
+  toggleQrisBox();
 }
 
 function saveCart() {
@@ -203,10 +242,40 @@ function saveCustomerData() {
     const data = {
       name: document.getElementById("custName").value,
       method: document.getElementById("deliveryMethod").value,
+      payment: document.getElementById("paymentMethod").value,
       note: document.getElementById("custNote").value
     };
     localStorage.setItem(STORAGE_KEY_CUST, JSON.stringify(data));
   } catch (e) {}
+}
+
+function handlePaymentChange() {
+  saveCustomerData();
+  toggleQrisBox();
+}
+
+function toggleQrisBox() {
+  const pay = document.getElementById("paymentMethod").value;
+  const box = document.getElementById("qrisBox");
+  if (pay === "QRIS") {
+    box.classList.add("show");
+  } else {
+    box.classList.remove("show");
+  }
+}
+
+function initQrisInfo() {
+  document.getElementById("qrisMerchantName").textContent = SHOP_CONFIG.qrisMerchant || SHOP_CONFIG.name;
+  document.getElementById("qrisNmidText").textContent = "NMID: " + (SHOP_CONFIG.qrisNmid || "-");
+
+  const container = document.getElementById("qrisImgContainer");
+  if (SHOP_CONFIG.qrisImageUrl && SHOP_CONFIG.qrisImageUrl.trim() !== "") {
+    container.innerHTML = `<img src="${SHOP_CONFIG.qrisImageUrl}" alt="QRIS ${SHOP_CONFIG.qrisMerchant}">`;
+  } else {
+    // Fallback QR visual untuk mode demo jika gambar QRIS belum diisi
+    const demoPayload = encodeURIComponent(`QRIS DEMO - ${SHOP_CONFIG.qrisMerchant || SHOP_CONFIG.name}`);
+    container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${demoPayload}" alt="QRIS Demo">`;
+  }
 }
 
 function formatRp(num) {
@@ -272,6 +341,7 @@ function initShop() {
   document.getElementById("mapsLink").href = SHOP_CONFIG.mapsUrl;
   document.getElementById("directWaLink").href = `https://wa.me/${SHOP_CONFIG.whatsapp}?text=Halo%20${encodeURIComponent(SHOP_CONFIG.name)},%20saya%20mau%20tanya%20menu`;
 
+  initQrisInfo();
   loadSavedState();
   updateOpenStatus();
   renderCategories();
@@ -368,6 +438,7 @@ function openCheckout() {
   }).join("");
   document.getElementById("orderSummaryList").innerHTML = rows;
   document.getElementById("modalTotal").textContent = formatRp(total);
+  toggleQrisBox();
   document.getElementById("checkoutModal").classList.add("open");
 }
 
@@ -378,6 +449,7 @@ function closeCheckout() {
 function sendToWhatsApp() {
   const name = document.getElementById("custName").value.trim() || "Pelanggan";
   const method = document.getElementById("deliveryMethod").value;
+  const payment = document.getElementById("paymentMethod").value;
   const note = document.getElementById("custNote").value.trim() || "-";
 
   saveCustomerData();
@@ -393,12 +465,15 @@ function sendToWhatsApp() {
     }
   });
 
+  const qrisNoteText = payment === "QRIS" ? "\n_(Saya akan kirimkan bukti transfer QRIS)_" : "";
+
   const message = `Halo *${SHOP_CONFIG.name}*, saya mau pesan:\n\n` +
     `*Daftar Pesanan:*\n${itemsText}\n` +
     `*Total:* ${formatRp(total)}\n` +
     `*Nama:* ${name}\n` +
     `*Metode:* ${method}\n` +
-    `*Alamat/Catatan:* ${note}`;
+    `*Pembayaran:* ${payment}\n` +
+    `*Alamat/Catatan:* ${note}${qrisNoteText}`;
 
   const waUrl = `https://wa.me/${SHOP_CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
   window.open(waUrl, "_blank");
