@@ -12,6 +12,7 @@
     --muted: #64748b;
     --primary: #16a34a;
     --primary-dark: #15803d;
+    --danger: #ef4444;
     --border: #e2e8f0;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -19,11 +20,13 @@
 
   /* Header Toko */
   .shop-header { background: linear-gradient(135deg, #16a34a, #0d9488); color: #fff; padding: 20px 16px; border-radius: 0 0 20px 20px; }
-  .shop-badge { display: inline-block; background: rgba(255,255,255,0.2); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-bottom: 6px; }
+  .shop-badge { display: inline-block; background: rgba(255,255,255,0.22); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; margin-bottom: 8px; }
+  .shop-badge.closed { background: rgba(239, 68, 68, 0.9); color: #fff; }
   .shop-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
-  .shop-sub { font-size: 12px; opacity: 0.9; line-height: 1.4; }
-  .shop-links { display: flex; gap: 8px; margin-top: 12px; }
-  .link-pill { background: #fff; color: var(--text); text-decoration: none; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 8px; }
+  .shop-sub { font-size: 12px; opacity: 0.92; line-height: 1.4; }
+  .shop-links { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .link-pill { background: #fff; color: var(--text); text-decoration: none; border: none; font-size: 11px; font-weight: 700; padding: 7px 12px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .link-pill:active { transform: scale(0.97); }
 
   /* Search & Filter */
   .controls { padding: 14px 16px 6px; position: sticky; top: 0; background: var(--bg); z-index: 10; }
@@ -59,23 +62,32 @@
   .modal.open { display: flex; }
   .modal-sheet { background: var(--card); width: 100%; border-radius: 20px 20px 0 0; padding: 18px; max-height: 88vh; overflow-y: auto; }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-actions { display: flex; gap: 8px; align-items: center; }
+  .clear-btn { background: #fee2e2; color: #dc2626; border: none; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
   .close-btn { background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: 700; cursor: pointer; }
   .order-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
   .form-group { margin-top: 10px; }
   .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
   .form-group input, .form-group select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
   .btn-wa { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; margin-top: 14px; cursor: pointer; }
+
+  /* Toast Notifikasi Copy Link */
+  .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.25s; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 
+<div id="toast" class="toast">Link toko berhasil disalin!</div>
+
 <div class="shop-header">
-  <span class="shop-badge" id="shopStatus">● Buka Hari Ini</span>
+  <span class="shop-badge" id="shopStatus">● Memeriksa jam buka...</span>
   <h1 class="shop-title" id="shopName">Nama Toko UMKM</h1>
   <p class="shop-sub" id="shopAddress">Alamat toko & jam operasional</p>
   <div class="shop-links">
     <a id="mapsLink" href="#" target="_blank" class="link-pill">📍 Lokasi Maps</a>
     <a id="directWaLink" href="#" target="_blank" class="link-pill">💬 Chat Admin</a>
+    <button type="button" onclick="shareShop()" class="link-pill">📤 Bagikan</button>
   </div>
 </div>
 
@@ -100,7 +112,10 @@
   <div class="modal-sheet">
     <div class="modal-head">
       <h3>Rincian Pesanan</h3>
-      <button class="close-btn" onclick="closeCheckout()">✕</button>
+      <div class="modal-actions">
+        <button class="clear-btn" onclick="clearCart()">Kosongkan</button>
+        <button class="close-btn" onclick="closeCheckout()">✕</button>
+      </div>
     </div>
     <div id="orderSummaryList"></div>
     <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin-top:10px;">
@@ -110,18 +125,18 @@
 
     <div class="form-group">
       <label>Nama Pemesan</label>
-      <input type="text" id="custName" placeholder="Contoh: Budi">
+      <input type="text" id="custName" placeholder="Contoh: Budi" oninput="saveCustomerData()">
     </div>
     <div class="form-group">
       <label>Metode Pengambilan</label>
-      <select id="deliveryMethod">
+      <select id="deliveryMethod" onchange="saveCustomerData()">
         <option value="Ambil di Toko">Ambil Sendiri di Toko</option>
         <option value="Kirim Kurir / Ojek">Kirim ke Alamat (Kurir / Ojek)</option>
       </select>
     </div>
     <div class="form-group">
       <label>Alamat / Catatan Tambahan</label>
-      <input type="text" id="custNote" placeholder="Contoh: Jl. Merdeka No. 10 / Pedas sedang">
+      <input type="text" id="custNote" placeholder="Contoh: Jl. Merdeka No. 10 / Pedas sedang" oninput="saveCustomerData()">
     </div>
 
     <button class="btn-wa" onclick="sendToWhatsApp()">Kirim Pesanan ke WhatsApp ↗</button>
@@ -134,9 +149,10 @@
 // ==========================================
 const SHOP_CONFIG = {
   name: "Kedai Kopi & Camilan Nusantara",
-  status: "● Buka • 08.00 - 22.00 WIB",
+  openHour: 8,   // Jam buka (format 24 jam, contoh: 8 = 08.00)
+  closeHour: 22, // Jam tutup (format 24 jam, contoh: 22 = 22.00)
   address: "Jl. Raya Gresik - Surabaya No. 45 • Siap Antar",
-  whatsapp: "6287869691586", // Gunakan awalan 62 (tanpa tanda + atau 0)
+  whatsapp: "6281234567890", // Gunakan awalan 62 (tanpa tanda + atau 0)
   mapsUrl: "https://maps.google.com"
 };
 
@@ -153,47 +169,120 @@ const PRODUCTS = [
 ];
 
 // ==========================================
-// LOGIKA APLIKASI (TIDAK PERLU DIUBAH)
+// LOGIKA APLIKASI & PENYIMPANAN LOKAL
 // ==========================================
-// ==========================================
-// LOGIKA APLIKASI + AUTO SAVE (LOCALSTORAGE)
-// ==========================================
-const STORAGE_KEY = "katalog_cart_" + SHOP_CONFIG.name.replace(/\s+/g, "_").toLowerCase();
-let cart = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+const STORAGE_KEY_CART = "umkm_cart_" + SHOP_CONFIG.name.replace(/\s+/g, "_").toLowerCase();
+const STORAGE_KEY_CUST = "umkm_customer_info";
+
+let cart = {};
 let activeCategory = "Semua";
 
+function loadSavedState() {
+  try {
+    const savedCart = localStorage.getItem(STORAGE_KEY_CART);
+    if (savedCart) cart = JSON.parse(savedCart);
+
+    const savedCust = localStorage.getItem(STORAGE_KEY_CUST);
+    if (savedCust) {
+      const data = JSON.parse(savedCust);
+      if (data.name) document.getElementById("custName").value = data.name;
+      if (data.method) document.getElementById("deliveryMethod").value = data.method;
+      if (data.note) document.getElementById("custNote").value = data.note;
+    }
+  } catch (e) {}
+}
+
 function saveCart() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+  try {
+    localStorage.setItem(STORAGE_KEY_CART, JSON.stringify(cart));
+  } catch (e) {}
+}
+
+function saveCustomerData() {
+  try {
+    const data = {
+      name: document.getElementById("custName").value,
+      method: document.getElementById("deliveryMethod").value,
+      note: document.getElementById("custNote").value
+    };
+    localStorage.setItem(STORAGE_KEY_CUST, JSON.stringify(data));
+  } catch (e) {}
 }
 
 function formatRp(num) {
   return "Rp " + num.toLocaleString("id-ID");
 }
 
-function initShop() {
-  document.title = SHOP_CONFIG.name + " - Katalog Online";
-  document.getElementById("shopName").textContent = SHOP_CONFIG.name;
-  document.getElementById("shopStatus").textContent = SHOP_CONFIG.status;
-  document.getElementById("shopAddress").textContent = SHOP_CONFIG.address;
-  document.getElementById("mapsLink").href = SHOP_CONFIG.mapsUrl;
-  document.getElementById("directWaLink").href = `https://wa.me/${SHOP_CONFIG.whatsapp}?text=Halo%20${encodeURIComponent(SHOP_CONFIG.name)},%20saya%20mau%20tanya%20menu`;
+function padZero(num) {
+  return num.toString().padStart(2, "0") + ".00";
+}
 
+function updateOpenStatus() {
+  const nowHour = new Date().getHours();
+  const isOpen = nowHour >= SHOP_CONFIG.openHour && nowHour < SHOP_CONFIG.closeHour;
+  const badge = document.getElementById("shopStatus");
+  const hoursText = `${padZero(SHOP_CONFIG.openHour)} - ${padZero(SHOP_CONFIG.closeHour)} WIB`;
+
+  if (isOpen) {
+    badge.textContent = `● Buka • ${hoursText}`;
+    badge.classList.remove("closed");
+  } else {
+    badge.textContent = `● Tutup (Buka ${padZero(SHOP_CONFIG.openHour)})`;
+    badge.classList.add("closed");
+  }
+}
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+async function shareShop() {
+  const shareData = {
+    title: SHOP_CONFIG.name,
+    text: `Cek katalog menu & pesan langsung di *${SHOP_CONFIG.name}* lewat link ini:`,
+    url: window.location.href
+  };
+
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+    } catch (err) {}
+  } else if (navigator.clipboard) {
+    await navigator.clipboard.writeText(window.location.href);
+    showToast("Link katalog berhasil disalin!");
+  } else {
+    prompt("Salin link toko ini:", window.location.href);
+  }
+}
+
+function renderCategories() {
   const cats = ["Semua", ...new Set(PRODUCTS.map(p => p.cat))];
   document.getElementById("categoryRow").innerHTML = cats.map(c =>
     `<button class="cat-btn ${c === activeCategory ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
   ).join("");
+}
 
-  // Pulihkan data nama & catatan pemesan jika pernah diisi
-  document.getElementById("custName").value = localStorage.getItem("katalog_cust_name") || "";
-  document.getElementById("custNote").value = localStorage.getItem("katalog_cust_note") || "";
+function initShop() {
+  document.title = SHOP_CONFIG.name + " - Katalog Online";
+  document.getElementById("shopName").textContent = SHOP_CONFIG.name;
+  document.getElementById("shopAddress").textContent = SHOP_CONFIG.address;
+  document.getElementById("mapsLink").href = SHOP_CONFIG.mapsUrl;
+  document.getElementById("directWaLink").href = `https://wa.me/${SHOP_CONFIG.whatsapp}?text=Halo%20${encodeURIComponent(SHOP_CONFIG.name)},%20saya%20mau%20tanya%20menu`;
 
+  loadSavedState();
+  updateOpenStatus();
+  renderCategories();
   renderProducts();
   updateCartBar();
 }
 
 function setCat(cat) {
   activeCategory = cat;
-  initShop();
+  renderCategories();
+  renderProducts();
 }
 
 function updateQty(id, delta) {
@@ -210,6 +299,7 @@ function clearCart() {
   renderProducts();
   updateCartBar();
   closeCheckout();
+  showToast("Keranjang dikosongkan");
 }
 
 function renderProducts() {
@@ -254,8 +344,7 @@ function updateCartBar() {
       count += cart[id];
       total += prod.price * cart[id];
     } else {
-      delete cart[id]; // Hapus item jika ID produk sudah dihapus pemilik toko
-      saveCart();
+      delete cart[id];
     }
   });
   const bar = document.getElementById("cartBar");
@@ -272,12 +361,12 @@ function openCheckout() {
   let total = 0;
   const rows = Object.keys(cart).map(id => {
     const prod = PRODUCTS.find(p => p.id == id);
+    if (!prod) return "";
     const sub = prod.price * cart[id];
     total += sub;
     return `<div class="order-row"><span>${prod.name} x${cart[id]}</span><strong>${formatRp(sub)}</strong></div>`;
   }).join("");
-  document.getElementById("orderSummaryList").innerHTML = rows +
-    `<div style="text-align:right;margin-top:6px;"><button onclick="clearCart()" style="background:none;border:none;color:#ef4444;font-size:11px;font-weight:700;cursor:pointer;">🗑️ Kosongkan Keranjang</button></div>`;
+  document.getElementById("orderSummaryList").innerHTML = rows;
   document.getElementById("modalTotal").textContent = formatRp(total);
   document.getElementById("checkoutModal").classList.add("open");
 }
@@ -291,21 +380,17 @@ function sendToWhatsApp() {
   const method = document.getElementById("deliveryMethod").value;
   const note = document.getElementById("custNote").value.trim() || "-";
 
-  // Simpan nama & alamat agar pesanan berikutnya tidak perlu ketik ulang
-  if (document.getElementById("custName").value.trim()) {
-    localStorage.setItem("katalog_cust_name", document.getElementById("custName").value.trim());
-  }
-  if (document.getElementById("custNote").value.trim()) {
-    localStorage.setItem("katalog_cust_note", document.getElementById("custNote").value.trim());
-  }
+  saveCustomerData();
 
   let total = 0;
   let itemsText = "";
   Object.keys(cart).forEach((id, i) => {
     const prod = PRODUCTS.find(p => p.id == id);
-    const sub = prod.price * cart[id];
-    total += sub;
-    itemsText += `${i + 1}. ${prod.name} (${cart[id]}x) = ${formatRp(sub)}\n`;
+    if (prod) {
+      const sub = prod.price * cart[id];
+      total += sub;
+      itemsText += `${i + 1}. ${prod.name} (${cart[id]}x) = ${formatRp(sub)}\n`;
+    }
   });
 
   const message = `Halo *${SHOP_CONFIG.name}*, saya mau pesan:\n\n` +
@@ -320,6 +405,7 @@ function sendToWhatsApp() {
 }
 
 initShop();
+setInterval(updateOpenStatus, 60000);
 </script>
 </body>
 </html>
