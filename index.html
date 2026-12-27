@@ -51,6 +51,10 @@
   .btn-add { background: var(--primary); color: #fff; border: none; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
   .qty-num { font-size: 13px; font-weight: 700; min-width: 16px; text-align: center; }
 
+  /* Footer Powered By */
+  .app-footer { text-align: center; padding: 20px 16px 28px; font-size: 11px; color: var(--muted); }
+  .app-footer a { color: var(--primary); text-decoration: none; font-weight: 800; }
+
   /* Floating Cart Bar */
   .cart-bar { position: fixed; bottom: 14px; left: 16px; right: 16px; background: var(--text); color: #fff; padding: 12px 16px; border-radius: 14px; display: none; justify-content: space-between; align-items: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 20; cursor: pointer; }
   .cart-bar.show { display: flex; }
@@ -80,28 +84,21 @@
   .qris-img-wrap img { width: 170px; height: 170px; object-fit: contain; display: block; }
   .qris-note { font-size: 11px; color: #475569; margin-top: 6px; line-height: 1.4; }
 
-  .btn-wa { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; margin-top: 14px; cursor: pointer; }
+  /* Verifikasi Upload Bukti QRIS */
+  .qris-verify { margin-top: 10px; text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .qris-verify label.upload-label { display: block; font-size: 11px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .qris-verify input[type="file"] { width: 100%; font-size: 11px; padding: 6px; border: 1px dashed #94a3b8; border-radius: 8px; background: #f8fafc; }
+  .qris-preview { display: none; margin-top: 8px; max-width: 100%; max-height: 160px; border-radius: 8px; border: 1px solid var(--border); }
+  .qris-check { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--text); cursor: pointer; }
+  .qris-check input { margin-top: 2px; accent-color: var(--primary); }
 
-  /* Toast Notifikasi Copy Link */
-  .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.25s; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .qris-warn { font-size: 11px; color: #dc2626; font-weight: 600; margin-top: 10px; text-align: center; display: none; }
+  .btn-wa { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; margin-top: 12px; cursor: pointer; }
+  .btn-wa:disabled { background: #94a3b8; cursor: not-allowed; opacity: 0.78; }
+
+  /* Toast Notifikasi */
+  .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.25s; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap; }
   .toast.show { opacity: 1; }
-    /* Footer Powered By */
-  .app-footer {
-    text-align: center;
-    padding: 20px 16px 28px;
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .app-footer strong {
-    color: var(--text);
-    font-weight: 800;
-  }
-  .app-footer a {
-    color: var(--primary);
-    text-decoration: none;
-    font-weight: 700;
-  }
-
 </style>
 </head>
 <body>
@@ -125,11 +122,10 @@
 </div>
 
 <div class="product-grid" id="productGrid"></div>
-  <div class="product-grid" id="productGrid"></div>
-<footer class="app-footer">
-  Powered by <strong>Arya Motion</strong>
-</footer>
 
+<footer class="app-footer">
+  Powered by <a href="https://wa.me/6287869691586?text=Halo%20Arya%20Motion,%20saya%20tertarik%20buat%20katalog%20online" target="_blank">Arya Motion</a>
+</footer>
 
 <!-- Bar Keranjang Bawah -->
 <div class="cart-bar" id="cartBar" onclick="openCheckout()">
@@ -182,7 +178,17 @@
       <div class="qris-nmid" id="qrisNmidText">NMID: -</div>
       <div class="qris-img-wrap" id="qrisImgContainer"></div>
       <div class="qris-note">
-        Screenshot / scan kode QRIS di atas sesuai <strong>Total Bayar</strong>, lalu kirim bukti transfer setelah diarahkan ke WhatsApp.
+        Scan kode QRIS di atas sesuai <strong>Total Bayar</strong>, lalu upload bukti transfer di bawah untuk membuka tombol kirim ke WhatsApp.
+      </div>
+
+      <div class="qris-verify">
+        <label class="upload-label">Upload Bukti Transfer QRIS (Wajib) *</label>
+        <input type="file" id="qrisProof" accept="image/*" onchange="handleProofUpload(this)">
+        <img id="qrisProofPreview" class="qris-preview" alt="Preview Bukti QRIS">
+        <label class="qris-check">
+          <input type="checkbox" id="qrisConfirmCheck" onchange="updateWaButtonState()">
+          <span>Saya sudah membayar sesuai <strong>Total Bayar</strong> dan siap melampirkan bukti di WhatsApp.</span>
+        </label>
       </div>
     </div>
 
@@ -191,7 +197,8 @@
       <input type="text" id="custNote" placeholder="Contoh: Jl. Merdeka No. 10 / Pedas sedang" oninput="saveCustomerData()">
     </div>
 
-    <button class="btn-wa" onclick="sendToWhatsApp()">Kirim Pesanan ke WhatsApp ↗</button>
+    <div id="qrisWarn" class="qris-warn">⚠️ Upload bukti transfer & centang konfirmasi dulu untuk lanjut ke WA.</div>
+    <button class="btn-wa" id="btnSendWa" onclick="sendToWhatsApp()">Kirim Pesanan ke WhatsApp ↗</button>
   </div>
 </div>
 
@@ -203,15 +210,13 @@ const SHOP_CONFIG = {
   name: "Kedai Kopi & Camilan Nusantara",
   openHour: 8,   // Jam buka (format 24 jam, contoh: 8 = 08.00)
   closeHour: 22, // Jam tutup (format 24 jam, contoh: 22 = 22.00)
-  address: "Perumahan Patra Garden Blok G8 No. 8 • Siap Antar",
+  address: "Jl. Raya Gresik - Surabaya No. 45 • Siap Antar",
   whatsapp: "6287869691586", // Gunakan awalan 62 (tanpa tanda + atau 0)
   mapsUrl: "https://maps.google.com",
 
   // Pengaturan Pembayaran QRIS
   qrisMerchant: "KEDAI KOPI NUSANTARA",
   qrisNmid: "ID281012012022071688312541",
-  // Isi link gambar QRIS klien (contoh: "qris.jpg" jika diupload ke GitHub yang sama, atau link URL gambar).
-  // Jika dikosongkan (""), otomatis menampilkan QR demo dari teks merchant.
   qrisImageUrl: "qris.jpg"
 };
 
@@ -235,6 +240,7 @@ const STORAGE_KEY_CUST = "umkm_customer_info";
 
 let cart = {};
 let activeCategory = "Semua";
+let hasProofUploaded = false;
 
 function loadSavedState() {
   try {
@@ -276,6 +282,45 @@ function handlePaymentChange() {
   toggleQrisBox();
 }
 
+function handleProofUpload(input) {
+  const file = input.files && input.files[0];
+  const preview = document.getElementById("qrisProofPreview");
+  if (file) {
+    hasProofUploaded = true;
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.src = e.target.result;
+      preview.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  } else {
+    hasProofUploaded = false;
+    preview.style.display = "none";
+    preview.src = "";
+  }
+  updateWaButtonState();
+}
+
+function updateWaButtonState() {
+  const pay = document.getElementById("paymentMethod").value;
+  const checked = document.getElementById("qrisConfirmCheck").checked;
+  const btn = document.getElementById("btnSendWa");
+  const warn = document.getElementById("qrisWarn");
+
+  if (pay === "QRIS") {
+    const ready = hasProofUploaded && checked;
+    btn.disabled = !ready;
+    warn.style.display = ready ? "none" : "block";
+    btn.textContent = ready
+      ? "Kirim Pesanan ke WhatsApp ↗"
+      : "🔒 Selesaikan Pembayaran QRIS Dulu";
+  } else {
+    btn.disabled = false;
+    warn.style.display = "none";
+    btn.textContent = "Kirim Pesanan ke WhatsApp ↗";
+  }
+}
+
 function toggleQrisBox() {
   const pay = document.getElementById("paymentMethod").value;
   const box = document.getElementById("qrisBox");
@@ -284,6 +329,7 @@ function toggleQrisBox() {
   } else {
     box.classList.remove("show");
   }
+  updateWaButtonState();
 }
 
 function initQrisInfo() {
@@ -294,7 +340,6 @@ function initQrisInfo() {
   if (SHOP_CONFIG.qrisImageUrl && SHOP_CONFIG.qrisImageUrl.trim() !== "") {
     container.innerHTML = `<img src="${SHOP_CONFIG.qrisImageUrl}" alt="QRIS ${SHOP_CONFIG.qrisMerchant}">`;
   } else {
-    // Fallback QR visual untuk mode demo jika gambar QRIS belum diisi
     const demoPayload = encodeURIComponent(`QRIS DEMO - ${SHOP_CONFIG.qrisMerchant || SHOP_CONFIG.name}`);
     container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${demoPayload}" alt="QRIS Demo">`;
   }
@@ -469,9 +514,16 @@ function closeCheckout() {
 }
 
 function sendToWhatsApp() {
+  const payment = document.getElementById("paymentMethod").value;
+  const checked = document.getElementById("qrisConfirmCheck").checked;
+
+  if (payment === "QRIS" && (!hasProofUploaded || !checked)) {
+    showToast("Upload bukti bayar QRIS & centang konfirmasi dulu!");
+    return;
+  }
+
   const name = document.getElementById("custName").value.trim() || "Pelanggan";
   const method = document.getElementById("deliveryMethod").value;
-  const payment = document.getElementById("paymentMethod").value;
   const note = document.getElementById("custNote").value.trim() || "-";
 
   saveCustomerData();
@@ -487,7 +539,7 @@ function sendToWhatsApp() {
     }
   });
 
-  const qrisNoteText = payment === "QRIS" ? "\n_(Saya akan kirimkan bukti transfer QRIS)_" : "";
+  const qrisNoteText = payment === "QRIS" ? "\n_(Bukti transfer QRIS sudah saya siapkan, saya kirimkan di chat ini)_" : "";
 
   const message = `Halo *${SHOP_CONFIG.name}*, saya mau pesan:\n\n` +
     `*Daftar Pesanan:*\n${itemsText}\n` +
